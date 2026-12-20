@@ -1,76 +1,365 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мега-кликер Mobile | Скачать</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            background-size: 400% 400%;
-            animation: bgShift 15s ease infinite;
-            color: #fff; height: 100vh;
-            display: flex; align-items: center; justify-content: center;
-            text-align: center; overflow: hidden;
-        }
-        @keyframes bgShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        .container {
-            background: rgba(0, 0, 0, 0.4);
-            padding: 40px 20px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 209, 102, 0.3);
-            box-shadow: 0 10px 40px rgba(0,0,0,0.7);
-            max-width: 400px; width: 90%;
-            backdrop-filter: blur(10px);
-        }
-        .cookie-logo {
-            font-size: 100px;
-            animation: floatCookie 3s ease-in-out infinite alternate;
-            filter: drop-shadow(0 0 30px #ffd166);
-            margin-bottom: 20px;
-        }
-        @keyframes floatCookie { to { transform: translateY(-15px) rotate(10deg); } }
-        h1 {
-            font-size: 24px; font-weight: 900;
-            background: linear-gradient(90deg, #ffd166, #ff9a3c, #ff6b6b);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 10px;
-        }
-        p { font-size: 14px; color: #ccc; margin-bottom: 30px; line-height: 1.5; }
-        .download-btn {
-            display: inline-block;
-            background: linear-gradient(135deg, #ffd166, #ff9a3c);
-            color: #1a1a2e;
-            padding: 15px 40px;
-            font-size: 18px; font-weight: bold;
-            text-decoration: none;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(255, 209, 102, 0.4);
-            transition: all 0.2s;
-            animation: pulseBtn 1.5s infinite alternate;
-        }
-        .download-btn:active { transform: scale(0.95); }
-        @keyframes pulseBtn { to { box-shadow: 0 5px 30px rgba(255, 209, 102, 0.8); } }
-        .footer { margin-top: 30px; font-size: 12px; color: #666; }
-        .footer b { color: #ffd166; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Матрёшка РП — 3D деревня Матрёшкино</title>
+<style>
+  :root{
+    --red:#d8352a; --red-dark:#a9241b; --gold:#ffb703; --cream:#fdf3e3;
+    --brown:#4a2c14; --brown2:#6b4423; --panel:rgba(43,24,10,.86);
+    --line:rgba(255,183,3,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+    background:#1b120a;color:var(--cream);user-select:none;
+  }
+  canvas#scene{position:fixed;inset:0;display:block;width:100%;height:100%}
+  .hidden{display:none!important}
+  button{font-family:inherit;cursor:pointer;border:none;outline:none}
+  input{font-family:inherit;outline:none}
+
+  /* ================= LABELS (3D -> screen) ================= */
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+  .lbl{
+    position:absolute;transform:translate(-50%,-100%);
+    font-size:12px;font-weight:700;white-space:nowrap;
+    text-shadow:0 1px 3px rgba(0,0,0,.9);will-change:left,top;
+  }
+  .lbl .nm{
+    background:rgba(20,10,4,.72);padding:2px 8px;border-radius:10px;
+    border:1px solid rgba(255,183,3,.4);color:#ffe9b0;
+  }
+  .lbl .nm.you{color:#fff;background:rgba(216,53,42,.85);border-color:#ffd166}
+  .lbl .sub{display:block;text-align:center;font-size:10px;color:#ffd98a;font-weight:600;opacity:.95}
+  .bubble{
+    position:absolute;transform:translate(-50%,-115%);
+    background:#fffbe9;color:#3a2410;border:2px solid var(--gold);
+    border-radius:12px;padding:5px 10px;font-size:12px;font-weight:600;
+    max-width:230px;white-space:normal;text-align:center;line-height:1.3;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
+  .bubble::after{
+    content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+    border:7px solid transparent;border-top-color:var(--gold);border-bottom:0;
+  }
+
+  /* ================= HUD ================= */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 6px 24px rgba(0,0,0,.45);backdrop-filter:blur(4px);
+  }
+  #tl{position:absolute;top:14px;left:14px;padding:10px 14px;min-width:210px}
+  #p-nick{font-size:17px;font-weight:800;color:#ffe9b0}
+  #p-role{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;
+    background:var(--red);color:#fff;padding:2px 7px;border-radius:8px;vertical-align:2px}
+  #p-size{margin-top:5px;font-size:12px;color:#ffd98a;font-weight:600}
+  .mood{margin-top:7px;height:9px;background:rgba(0,0,0,.5);border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+  #mood-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff5d8f,#ffd166);transition:width .4s}
+  .mood-lbl{font-size:9px;color:#caa;margin-top:2px;letter-spacing:1px}
+
+  #tr{position:absolute;top:14px;right:14px;width:250px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  #res{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:4px 9px;font-size:13px;font-weight:700;color:#ffe9b0}
+  .chip b{color:#fff}
+  #quest-card{padding:10px 12px}
+  .q-title{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:1px;margin-bottom:6px}
+  .quest{font-size:12px;line-height:1.45;color:#f4e6cf;margin-bottom:6px}
+  .quest .q-name{font-weight:800;color:#fff}
+  .quest .q-done{color:#7ee08a;font-weight:700}
+  .quest .q-prog{color:#ffd98a;font-weight:700}
+  .quest .q-give{color:#9fd4ff;font-style:italic}
+
+  #hints{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);
+    display:flex;flex-direction:column;gap:5px;align-items:center}
+  .hint{background:rgba(20,10,4,.8);border:1px solid var(--line);border-radius:12px;
+    padding:6px 14px;font-size:13px;font-weight:600;color:#ffecc9;white-space:nowrap}
+  .hint kbd{background:var(--gold);color:#3a2410;border-radius:5px;padding:1px 7px;
+    font-weight:800;font-size:12px;margin-right:6px;box-shadow:0 2px 0 #b07d00}
+
+  #crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;
+    background:rgba(255,255,255,.85);transform:translate(-50%,-50%);
+    box-shadow:0 0 6px rgba(0,0,0,.8);display:none}
+
+  /* chat */
+  #chat{position:absolute;left:14px;bottom:14px;width:340px;pointer-events:none}
+  #chat-log{max-height:170px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
+    gap:3px;font-size:12.5px;margin-bottom:6px;text-shadow:0 1px 3px #000}
+  .chat-line{color:#f2e8d8;word-break:break-word;line-height:1.35;opacity:.95}
+  .chat-line b{color:#ffd166}
+  .chat-line.me{color:#ff9ecb;font-style:italic}
+  .chat-line.sys{color:#9fd4ff}
+  #chat-form{pointer-events:auto;display:none}
+  #chat-form.on{display:block}
+  #chat-input{width:100%;background:rgba(20,10,4,.9);border:1px solid var(--gold);
+    color:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
+  #chat-hint{font-size:10px;color:#ffd98a;margin-top:3px;text-shadow:0 1px 2px #000}
+
+  /* toasts */
+  #toasts{position:absolute;top:70px;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;gap:6px;align-items:center}
+  .toast{background:rgba(20,10,4,.92);border:1px solid var(--gold);border-radius:12px;
+    padding:8px 18px;font-size:14px;font-weight:700;color:#ffe9b0;
+    animation:toastIn .25s ease;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  .toast.out{opacity:0;transform:translateY(-8px);transition:.4s}
+  @keyframes toastIn{from{opacity:0;transform:translateY(-10px)}}
+
+  /* dialogue */
+  #dialogue{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);
+    width:min(560px,92vw);padding:14px 16px;pointer-events:auto;z-index:12}
+  .dlg-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .dlg-face{font-size:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+  #dlg-name{font-size:16px;font-weight:800;color:#ffe9b0}
+  #dlg-role{font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.5px}
+  #dlg-text{font-size:14px;line-height:1.5;color:#f6ecdc;margin-bottom:12px;min-height:42px}
+  #dlg-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    background:linear-gradient(180deg,#ffcb47,#f2a900);color:#3a2410;font-weight:800;
+    padding:9px 18px;border-radius:10px;font-size:14px;box-shadow:0 3px 0 #b07d00;
+    transition:transform .08s
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b07d00}
+  .btn.ghost{background:rgba(255,255,255,.12);color:#ffe9b0;box-shadow:0 3px 0 rgba(0,0,0,.35);border:1px solid var(--line)}
+  .btn.red{background:linear-gradient(180deg,#ff6b5e,#d8352a);color:#fff;box-shadow:0 3px 0 #8c1d16}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+  .shop-item{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:13px}
+  .shop-item .nm{font-weight:700;color:#fff}
+  .shop-item .pr{color:#ffd166;font-weight:800}
+
+  /* modals */
+  .modal{position:fixed;inset:0;background:rgba(10,5,2,.72);z-index:30;
+    display:flex;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(3px)}
+  .modal-card{background:linear-gradient(180deg,#33200f,#241305);border:2px solid var(--gold);
+    border-radius:18px;padding:22px 26px;width:min(520px,92vw);max-height:88vh;overflow:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  .modal-card h2{color:var(--gold);font-size:20px;margin-bottom:14px;text-align:center;letter-spacing:1px}
+  .modal-card h3{color:#ffd98a;font-size:14px;margin:12px 0 6px}
+  .modal-card p{font-size:13px;color:#e8d9c3;line-height:1.5;margin-bottom:8px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;color:#f0e4d2}
+  .keys kbd{background:#1b0f05;border:1px solid var(--gold);border-radius:6px;
+    padding:1px 8px;font-weight:800;color:#ffe9b0;font-size:12px;text-align:center}
+  .modal-btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+
+  /* inventory */
+  #inv-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .inv-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;color:#fff;min-width:86px;text-align:center}
+  .inv-item span{display:block;font-size:20px}
+  #pat-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .pat{border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);border-radius:10px;
+    padding:7px 12px;font-size:12px;font-weight:700;color:#f0e4d2}
+  .pat.sel{border-color:var(--gold);color:#ffe9b0;background:rgba(255,183,3,.16)}
+  .pat.locked{opacity:.5}
+
+  /* ================= MENU ================= */
+  #menu{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,183,3,.14), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(216,53,42,.2), transparent 45%),
+      repeating-linear-gradient(45deg, #2a1608 0 26px, #2e1809 26px 52px);
+    overflow:auto}
+  .menu-card{
+    background:linear-gradient(180deg,rgba(253,243,227,.97),rgba(250,232,204,.97));
+    color:#3a2410;border:4px solid var(--red);border-radius:24px;
+    padding:26px 30px;width:min(560px,94vw);margin:24px 0;
+    box-shadow:0 0 0 6px rgba(255,183,3,.55), 0 30px 80px rgba(0,0,0,.65);
+    position:relative;overflow:hidden
+  }
+  .menu-card::before{content:"🌸 🍄 🪆 🌸 🍄 🪆 🌸";position:absolute;top:6px;left:0;right:0;
+    text-align:center;font-size:14px;opacity:.55;letter-spacing:6px}
+  .logo{font-size:64px;text-align:center;margin-top:14px;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+  #menu h1{text-align:center;font-size:40px;font-weight:900;color:var(--red);letter-spacing:2px}
+  #menu h1 span{color:#e07f1a}
+  .sub{text-align:center;font-size:13px;color:#7a5a38;margin:4px 0 18px;font-weight:600}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12px;font-weight:800;color:#8a5a2a;letter-spacing:.5px;margin-bottom:5px}
+  .fld input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid #d9b98a;
+    background:#fff;font-size:16px;font-weight:700;color:#3a2410}
+  .fld input:focus{border-color:var(--red)}
+  .sw-row{display:flex;gap:8px;flex-wrap:wrap}
+  .sw{width:34px;height:34px;border-radius:50%;border:3px solid rgba(0,0,0,.18);cursor:pointer;
+    transition:transform .1s}
+  .sw:hover{transform:scale(1.12)}
+  .sw.sel{border-color:#3a2410;box-shadow:0 0 0 3px var(--gold);transform:scale(1.12)}
+  .pat-row{display:flex;gap:7px;flex-wrap:wrap}
+  .pc{padding:7px 12px;border-radius:10px;border:2px solid #d9b98a;background:#fff8ea;
+    font-size:12px;font-weight:800;color:#6b4423;cursor:pointer}
+  .pc.sel{border-color:var(--red);background:#ffe3d6;color:var(--red-dark)}
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+  .role{border:2px solid #d9b98a;background:#fff8ea;border-radius:12px;padding:10px 8px;
+    cursor:pointer;text-align:center}
+  .role .ic{font-size:24px}
+  .role .rn{font-size:13px;font-weight:900;color:#5a3a1a;margin-top:3px}
+  .role .rd{font-size:10.5px;color:#8a6a45;margin-top:3px;line-height:1.3}
+  .role.sel{border-color:var(--red);background:#ffe9e2;box-shadow:0 0 0 3px rgba(255,183,3,.6)}
+  #btn-play{width:100%;margin-top:16px;font-size:19px;padding:14px;border-radius:14px;
+    background:linear-gradient(180deg,#ff6b5e,#d8352a);color:#fff;font-weight:900;letter-spacing:1px;
+    box-shadow:0 5px 0 #8c1d16;transition:transform .08s}
+  #btn-play:active{transform:translateY(3px);box-shadow:0 2px 0 #8c1d16}
+  #btn-continue{width:100%;margin-top:10px;font-size:15px;padding:11px;border-radius:14px;
+    background:linear-gradient(180deg,#ffcb47,#f2a900);color:#3a2410;font-weight:900;box-shadow:0 4px 0 #b07d00}
+  .foot{text-align:center;font-size:11px;color:#9a7a55;margin-top:14px;line-height:1.6}
+  .foot b{color:var(--red)}
+
+  #err{position:fixed;inset:0;z-index:99;background:#2a1608;color:#ffe9b0;display:none;
+    align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;line-height:1.6}
+  @media (max-width:640px){
+    #chat{width:260px} #tr{width:190px} #menu h1{font-size:30px} .roles{grid-template-columns:1fr}
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="cookie-logo">🍪</div>
-        <h1>Мега-кликер Mobile</h1>
-        <p>Строй свою империю печенья. Побеждай боссов, открывай уровни и прокачивай навыки!</p>
-        
-        <a href="https://disk.yandex.ru/d/WThynp46jjDSAA" class="download-btn">
-            ⬇️ Скачать APK
-        </a>
-        
-        <div class="footer">
-            Версия 2.1 • Создатель: <b>Kislorodow</b>
-        </div>
+
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div id="tl" class="panel">
+    <div><span id="p-nick">Матрёша</span><span id="p-role">Сборщик</span></div>
+    <div id="p-size">🪆 Средняя</div>
+    <div class="mood"><div id="mood-fill"></div></div>
+    <div class="mood-lbl">НАСТРОЕНИЕ</div>
+  </div>
+
+  <div id="tr">
+    <div id="res">
+      <span class="chip" title="Монеты">🪙 <b id="r-coins">0</b></span>
+      <span class="chip" title="Найденные матрёшки">🪆 <b id="r-dolls">0</b></span>
+      <span class="chip" title="Мухоморы">🍄 <b id="r-mush">0</b></span>
+      <span class="chip" title="Цветы">🌸 <b id="r-flow">0</b></span>
+      <span class="chip hidden" id="r-letter" title="Письмо">📜</span>
     </div>
+    <div id="quest-card" class="panel">
+      <div class="q-title">📜 ЗАДАНИЯ</div>
+      <div id="quest-list"><div class="quest q-give">Поговори с жителями деревни — ищи подсказки (E)</div></div>
+    </div>
+  </div>
+
+  <div id="hints"></div>
+  <div id="crosshair"></div>
+
+  <div id="chat">
+    <div id="chat-log"></div>
+    <form id="chat-form" autocomplete="off">
+      <input id="chat-input" maxlength="120" placeholder="Нажми Enter, чтобы написать… (/me — действие)">
+      <div id="chat-hint">Enter — отправить · Esc — отмена</div>
+    </form>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="dialogue" class="panel hidden">
+    <div class="dlg-head"><span class="dlg-face">🪆</span>
+      <div><div id="dlg-name"></div><div id="dlg-role"></div></div>
+    </div>
+    <div id="dlg-text"></div>
+    <div id="dlg-btns"></div>
+  </div>
+</div>
+
+<!-- ================= INVENTORY ================= -->
+<div id="inv" class="modal hidden">
+  <div class="modal-card">
+    <h2>🪆 РЮКЗАК</h2>
+    <h3>Вещи</h3>
+    <div id="inv-grid"></div>
+    <h3>Узоры (надеть)</h3>
+    <div id="pat-grid"></div>
+    <div class="modal-btns"><button class="btn" id="inv-close">Закрыть (Tab)</button></div>
+  </div>
+</div>
+
+<!-- ================= HELP ================= -->
+<div id="help" class="modal hidden">
+  <div class="modal-card">
+    <h2>🎮 КАК ИГРАТЬ</h2>
+    <p>Ты — матрёшка в деревне Матрёшкино. Разделяйся (G), собирай потерянных
+       матрёшек, помогай жителям и находи секреты. Стань крошечной, чтобы пролезть в мышиную нору!</p>
+    <div class="keys">
+      <kbd>W A S D</kbd><span>движение</span>
+      <kbd>Мышь</kbd><span>осмотреться (клик — захват мыши)</span>
+      <kbd>Shift</kbd><span>бег</span>
+      <kbd>Пробел</kbd><span>прыжок</span>
+      <kbd>E</kbd><span>поговорить / открыть / прочитать</span>
+      <kbd>F</kbd><span>надеть панно (стать больше)</span>
+      <kbd>G</kbd><span>раздеться (стать меньше)</span>
+      <kbd>Tab</kbd><span>рюкзак и узоры</span>
+      <kbd>Enter</kbd><span>чат (ролевая игра)</span>
+      <kbd>H</kbd><span>эта справка</span>
+      <kbd>Esc</kbd><span>пауза</span>
+    </div>
+    <div class="modal-btns"><button class="btn" id="help-close">Понятно</button></div>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div id="pause" class="modal hidden">
+  <div class="modal-card">
+    <h2>⏸ ПАУЗА</h2>
+    <p style="text-align:center">Деревня ждёт твоего возвращения…</p>
+    <div class="modal-btns">
+      <button class="btn" id="btn-resume">Продолжить</button>
+      <button class="btn ghost" id="btn-pause-help">Как играть</button>
+      <button class="btn red" id="btn-tomenu">В главное меню</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div id="menu">
+  <div class="menu-card">
+    <div class="logo">🪆</div>
+    <h1>МАТРЁШКА <span>РП</span></h1>
+    <div class="sub">3D-деревня Матрёшкино · ролевая игра</div>
+
+    <div class="fld">
+      <label>ИМЯ КУКЛЫ</label>
+      <input id="nick" maxlength="16" placeholder="Матрёша" value="Матрёша">
+    </div>
+
+    <div class="fld">
+      <label>ЦВЕТ ПЛАТЬЯ</label>
+      <div class="sw-row" id="dress-row"></div>
+    </div>
+
+    <div class="fld">
+      <label>ЦВЕТ ПЛАТКА</label>
+      <div class="sw-row" id="scarf-row"></div>
+    </div>
+
+    <div class="fld">
+      <label>УЗОР НА ПЕРЕДНИКЕ</label>
+      <div class="pat-row" id="pat-row"></div>
+    </div>
+
+    <div class="fld">
+      <label>РОЛЬ</label>
+      <div class="roles" id="role-row"></div>
+    </div>
+
+    <button id="btn-play">▶ ИГРАТЬ</button>
+    <button id="btn-continue" class="hidden">↻ Продолжить сохранение</button>
+
+    <div class="foot">
+      Управление: <b>WASD</b> · мышь · <b>E</b> поговорить · <b>F</b> надеть · <b>G</b> разделиться<br>
+      Матрёшка РП · вдохновлено народными игрушками 🌸
+    </div>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
